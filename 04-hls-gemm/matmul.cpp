@@ -5,13 +5,54 @@ void loadA(const data_t A[N][N],
            hls::stream<data_t>& a_fifo)
 {
 LOAD_A:
+           for (int ii = 0; ii < N; ii += TILE) {
+                   for (int jj = 0; jj < N; jj += TILE) {
+                       for (int kk = 0; kk < N; kk += TILE) {
+           
+                           for (int i = 0; i < TILE; i++) {
+                               for (int k = 0; k < TILE; k++) {
+           #pragma HLS PIPELINE II=1
+           
+                                   data_t value = 0;
+                                   int row = ii + i, col = kk + k;
+           
+                                   if (row < N && col < N) value = A[row][col];
+           
+                                   a_fifo.write(value);
+                               }
+                           }
+                       }
+           
+                   }
 
+           }
 }
 
 void loadB(const data_t B[N][N],
             hls::stream<data_t>& b_fifo)
 {
 LOAD_B:
+           for (int ii = 0; ii < N; ii += TILE) {
+                   for (int jj = 0; jj < N; jj += TILE) {
+                       for (int kk = 0; kk < N; kk += TILE) {
+           
+                           for (int k = 0; k < TILE; k++) {
+                               for (int j = 0; j < TILE; j++) {
+           #pragma HLS PIPELINE II=1
+           
+                                   data_t value = 0;
+                                   int row = kk + k, col = jj + j;
+           
+                                   if (row < N && col < N) value = B[row][col];
+           
+                                   b_fifo.write(value);
+                               }
+                           }
+                       }
+           
+                   }
+
+           }
 
 }
 
@@ -37,7 +78,10 @@ LOAD_AB:
 
                         // TODO #1:
                         // Boundary / Zero-padding 처리
-                        data_t value = A[ii + i][kk + k];
+                        data_t value = 0;
+                        int row = ii + i, col = kk + k;
+
+                        if (row < N && col < N) value = A[row][col];
 
                         a_fifo.write(value);
                     }
@@ -55,7 +99,10 @@ LOAD_AB:
 
                         // TODO #1:
                         // Boundary / Zero-padding 처리
-                        data_t value = B[kk + k][jj + j];
+                        int row = kk + k, col = jj + j;
+                        data_t value = 0;
+
+                        if (row < N && col < N) value = B[row][col];
 
                         b_fifo.write(value);
                     }
@@ -102,26 +149,27 @@ COMPUTE:
             for (int kk = 0; kk < N; kk += TILE) {
 
                 // ---------------------------------------------
-                // A tile 하나 읽기
+                // A tile 하나 읽기 -> A, B 같이 읽기 
                 // ---------------------------------------------
-                for (int i = 0; i < TILE; i++) {
-                    for (int k = 0; k < TILE; k++) {
+                for (int r = 0; r < TILE; r++) {
+                    for (int c = 0; c < TILE; c++) {
 #pragma HLS PIPELINE II=1
 
-                        A_tile[i][k] = a_fifo.read();
+                        A_tile[r][c] = a_fifo.read();
+                        B_tile[r][c] = b_fifo.rean();
                     }
                 }
 
                 // ---------------------------------------------
                 // B tile 하나 읽기
                 // ---------------------------------------------
-                for (int k = 0; k < TILE; k++) {
-                    for (int j = 0; j < TILE; j++) {
-#pragma HLS PIPELINE II=1
+//                 for (int k = 0; k < TILE; k++) {
+//                     for (int j = 0; j < TILE; j++) {
+// #pragma HLS PIPELINE II=1
 
-                        B_tile[k][j] = b_fifo.read();
-                    }
-                }
+//                         B_tile[k][j] = b_fifo.read();
+//                     }
+//                 }
 
                 // ---------------------------------------------
                 // Tile matrix multiplication
@@ -177,7 +225,8 @@ STORE_C:
 
                     // TODO #1:
                     // 유효한 output 범위에 대해서만 store
-                    C[ii + i][jj + j] = value;
+                    int row = ii + i, col = jj + j;
+                    if (row < N && col < N) C[row][col] = value;
                 }
             }
         }
@@ -219,7 +268,8 @@ void matmul_fifo(
 #pragma HLS STREAM variable=b_fifo depth=B_FIFO_DEPTH
 #pragma HLS STREAM variable=c_fifo depth=C_FIFO_DEPTH
 
-    loadAB(A, B, a_fifo, b_fifo);
+    loadA(A, a_fifo);
+    loadB(B, b_fifo);
 
     compute(a_fifo, b_fifo, c_fifo);
 
