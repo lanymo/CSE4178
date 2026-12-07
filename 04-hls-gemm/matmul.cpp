@@ -156,7 +156,7 @@ COMPUTE:
 #pragma HLS PIPELINE II=1
 
                         A_tile[r][c] = a_fifo.read();
-                        B_tile[r][c] = b_fifo.rean();
+                        B_tile[r][c] = b_fifo.read();
                     }
                 }
 
