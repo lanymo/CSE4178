@@ -3,8 +3,8 @@
 
 #include <hls_stream.h>
 
-#define N              128
-#define TILE            10
+#define N              1024
+#define TILE            64
 
 // Deadlock 실습 시작값
 #define A_FIFO_DEPTH     2
