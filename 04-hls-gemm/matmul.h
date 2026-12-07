@@ -7,8 +7,8 @@
 #define TILE            64
 
 // Deadlock 실습 시작값
-#define A_FIFO_DEPTH     2
-#define B_FIFO_DEPTH     2
+#define A_FIFO_DEPTH     4096
+#define B_FIFO_DEPTH     4096
 #define C_FIFO_DEPTH     2
 
 typedef int data_t;
